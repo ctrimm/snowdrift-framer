@@ -7,9 +7,11 @@ import Snowdrift from "../../component/Snowdrift"
 
 const w = window as any
 w.Snowdrift = Snowdrift
-w.mount = (props: any) => {
+w.mount = (props: any, opts: { scale?: number } = {}) => {
     const holder = document.createElement("div")
     holder.style.cssText = "position:relative;width:480px;height:320px;margin:8px;display:inline-block;background:#1d3557"
+    // Simulates the Framer editor's canvas zoom (a CSS transform on an ancestor)
+    if (opts.scale) holder.style.transform = `scale(${opts.scale})`, (holder.style.transformOrigin = "0 0")
     const ledge = document.createElement("div")
     ledge.className = "card"
     ledge.style.cssText = "position:absolute;left:60px;top:150px;width:300px;height:60px;background:rgba(255,255,255,.1)"

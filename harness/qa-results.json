@@ -1,7 +1,7 @@
 {
   "product": "Snowdrift",
   "component": "component/Snowdrift.tsx",
-  "ranAt": "2026-11-29T20:53:12.936Z",
+  "ranAt": "2026-11-29T22:04:24.624Z",
   "environment": {
     "runner": "harness/qa.mjs",
     "browser": "Chromium (Playwright, headless)",
@@ -108,8 +108,8 @@
           16.89
         ],
         "monotonic": true,
-        "simulatedSecondsToReach95PctOfCap": 3600,
-        "meanAtCap": 33.87,
+        "simulatedSecondsToReach90PctOfCap": 115,
+        "meanAtCap": 33.86,
         "maxAtCap": 35.97,
         "maxPile": 36,
         "worstNeighbourSlopePx": 2.483,
@@ -208,8 +208,8 @@
       "name": "Hidden tab: simulation time does not advance while hidden; no pile jump on return",
       "pass": true,
       "evidence": {
-        "simTimeWhenHidden": 2.367,
-        "simTimeAfter3sHidden": 2.367,
+        "simTimeWhenHidden": 2.366,
+        "simTimeAfter3sHidden": 2.366,
         "groundMeanUnchanged": true,
         "animationFramesWhileHidden": 0,
         "resumed": true,
@@ -242,9 +242,9 @@
         "viewport": "1920x1080, DPR 1, headless Chromium (software raster)",
         "frames": 360,
         "frameIntervalP50ms": 16.7,
-        "frameIntervalP95ms": 16.7,
-        "componentWorkP50ms": 1.5,
-        "componentWorkP95ms": 2.1,
+        "frameIntervalP95ms": 16.8,
+        "componentWorkP50ms": 1.9,
+        "componentWorkP95ms": 2.5,
         "flakes": 990,
         "ledges": 10
       }
@@ -368,6 +368,23 @@
       "topElement": "btn-1",
       "canvasPointerEvents": "none",
       "selectedText": ".",
+      "pass": true
+    },
+    "editorZoom": {
+      "simW": 480,
+      "simH": 320,
+      "layoutW": 480,
+      "layoutH": 320,
+      "ledge": {
+        "x0": 60,
+        "x1": 360,
+        "top": 150
+      },
+      "expectedLedge": {
+        "x0": 60,
+        "x1": 360,
+        "top": 150
+      },
       "pass": true
     }
   }

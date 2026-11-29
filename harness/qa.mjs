@@ -566,6 +566,23 @@ await sim.ctx.close()
     record(12, "Every control changes what it names", table.every((r) => r.pass) && table.length === 19, { controls: table.length, table })
 }
 
+// ── Editor zoom: a Section inside a CSS-scaled ancestor sizes to its layout box ──
+let zoom
+{
+    const o = await open(`controls.html?qa=1&manual=1&seed=21`)
+    zoom = await o.page.evaluate(async () => {
+        const idx = await window.mount({ accumulateOn: ".card", startSnow: 50 }, { scale: 0.4 })
+        await new Promise((r) => setTimeout(r, 300))
+        const i = window.__snowdrift[idx]
+        i.scanLedges()
+        const l = i.sim.ledges[0]
+        return { simW: i.sim.w, simH: i.sim.h, layoutW: 480, layoutH: 320, ledge: l ? { x0: l.x0, x1: l.x1, top: l.top } : null, expectedLedge: { x0: 60, x1: 360, top: 150 } }
+    })
+    zoom.pass = Math.abs(zoom.simW - 480) < 1 && Math.abs(zoom.simH - 320) < 1 && !!zoom.ledge && Math.abs(zoom.ledge.x0 - 60) < 1 && Math.abs(zoom.ledge.x1 - 360) < 1 && Math.abs(zoom.ledge.top - 150) < 1
+    console.log(`${zoom.pass ? "PASS" : "FAIL"}  extra. Section under 0.4× CSS zoom sizes to its layout box`)
+    await o.ctx.close()
+}
+
 // ── Readability screenshots: white, cream, dark, photographic ──
 const backgrounds = []
 for (const bg of ["white", "cream", "dark", "photo", "night"]) {
@@ -615,8 +632,9 @@ const out = {
     extra: {
         readabilityScreenshots: backgrounds,
         pointerTransparency: pointer,
+        editorZoom: zoom,
     },
 }
 fs.writeFileSync(path.join(here, "qa-results.json"), JSON.stringify(out, null, 2) + "\n")
 console.log(`\n${results.filter((r) => r.pass).length}/${results.length} gates pass · pointer transparency ${pointer.pass ? "PASS" : "FAIL"} → harness/qa-results.json`)
-process.exit(out.allPass && pointer.pass ? 0 : 1)
+process.exit(out.allPass && pointer.pass && zoom.pass ? 0 : 1)

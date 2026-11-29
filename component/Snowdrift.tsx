@@ -924,9 +924,14 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
         let calmSeeded = false
 
         const area = () => {
-            if (live.current.overlay) return { left: 0, top: 0, w: window.innerWidth, h: window.innerHeight }
+            if (live.current.overlay) return { left: 0, top: 0, w: window.innerWidth, h: window.innerHeight, scale: 1 }
+            // Layout size (offsetWidth/Height) ignores CSS transforms such as the
+            // Framer editor's canvas zoom; `scale` maps screen px back to layout px.
             const r = host.getBoundingClientRect()
-            return { left: r.left, top: r.top, w: r.width, h: r.height }
+            const w = host.offsetWidth || r.width
+            const h = host.offsetHeight || r.height
+            const scale = w > 0 && r.width > 0 ? r.width / w : 1
+            return { left: r.left, top: r.top, w, h, scale }
         }
 
         const sizeCanvas = () => {
@@ -951,7 +956,7 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
                 if (sources.length >= LEDGE_MAX) break
                 if (el === canvas || host.contains(el) || el.contains(canvas)) continue
                 const r = el.getBoundingClientRect()
-                if (r.width < LEDGE_MIN_WIDTH || r.height <= 0) continue
+                if (r.width / a.scale < LEDGE_MIN_WIDTH || r.height <= 0) continue
                 const kind = isFixedLike(el)
                 if (live.current.overlay) {
                     // Keep ledges within a viewport-height margin; others are off-screen
@@ -963,9 +968,9 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
                     else sources.push({ el, kind: "doc", x0, x1, top: r.top + window.scrollY })
                 } else {
                     // Section: only elements inside the box, in box coordinates
-                    const x0 = Math.max(0, r.left - a.left)
-                    const x1 = Math.min(a.w, r.right - a.left)
-                    const top = r.top - a.top
+                    const x0 = Math.max(0, (r.left - a.left) / a.scale)
+                    const x1 = Math.min(a.w, (r.right - a.left) / a.scale)
+                    const top = (r.top - a.top) / a.scale
                     if (x1 - x0 < LEDGE_MIN_WIDTH || top < 0 || top > a.h) continue
                     sources.push({ el, kind: kind === "sticky" ? "sticky" : "doc", x0, x1, top })
                 }
@@ -999,7 +1004,7 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
                 if (!src) continue
                 if (src.kind === "sticky") {
                     const r = src.el.getBoundingClientRect()
-                    lg.top = ov ? r.top : r.top - (a as any).top
+                    lg.top = ov ? r.top : (r.top - (a as any).top) / (a as any).scale
                 } else if (ov) {
                     lg.top = src.kind === "fixed" ? src.top : src.top - sy
                 } else {
