@@ -60,8 +60,9 @@ say-so — the published preview is the evidence.
   *`00`–`03`, `05` and `demo.gif` captured from the harness demo with
   `harness/gallery.mjs`. `04-controls` (the Framer properties panel) still
   needs capturing in Framer.*
-- 🔲 OG image + favicon set present in `marketplace/` (supplied with the
-  seed repo) and set in the Framer project.
+- ✅ OG image + favicon set present in `marketplace/` (supplied with the
+  seed repo) and set in the Framer project (site settings read-back: social
+  image 1200×630, favicon 32×32, Apple touch icon 180×180).
 - ✅ Listing copy within limits: name "Snowdrift" 9 chars (limit 20),
   byline "Realistic snow that piles up" 28 chars (limit 34), price Free.
   *(Counted: the byline is 28 characters, not 29.)*
