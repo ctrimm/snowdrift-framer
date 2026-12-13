@@ -1,7 +1,7 @@
 {
   "product": "Snowdrift",
   "component": "component/Snowdrift.tsx",
-  "ranAt": "2026-11-29T22:04:24.624Z",
+  "ranAt": "2026-12-13T12:56:09.568Z",
   "environment": {
     "runner": "harness/qa.mjs",
     "browser": "Chromium (Playwright, headless)",
@@ -142,9 +142,29 @@
     },
     {
       "gate": 6,
-      "name": "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors",
+      "name": "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; Search inside scopes targets; matched elements are never modified",
       "pass": true,
       "evidence": {
+        "scoping": {
+          "searchInsideFirstSection": {
+            "ledges": 3,
+            "allInScope": true,
+            "untouched": true,
+            "errors": []
+          },
+          "missingContainer": {
+            "ledges": 0,
+            "allInScope": true,
+            "untouched": true,
+            "errors": []
+          },
+          "wholePage": {
+            "ledges": 9,
+            "allInScope": false,
+            "untouched": true,
+            "errors": []
+          }
+        },
         "matching": {
           "ledges": 9,
           "visibleLedgeMeans": [
@@ -208,8 +228,8 @@
       "name": "Hidden tab: simulation time does not advance while hidden; no pile jump on return",
       "pass": true,
       "evidence": {
-        "simTimeWhenHidden": 2.366,
-        "simTimeAfter3sHidden": 2.366,
+        "simTimeWhenHidden": 2.35,
+        "simTimeAfter3sHidden": 2.35,
         "groundMeanUnchanged": true,
         "animationFramesWhileHidden": 0,
         "resumed": true,
@@ -243,8 +263,8 @@
         "frames": 360,
         "frameIntervalP50ms": 16.7,
         "frameIntervalP95ms": 16.8,
-        "componentWorkP50ms": 1.9,
-        "componentWorkP95ms": 2.5,
+        "componentWorkP50ms": 1.1,
+        "componentWorkP95ms": 1.5,
         "flakes": 990,
         "ledges": 10
       }
@@ -254,7 +274,7 @@
       "name": "Every control changes what it names",
       "pass": true,
       "evidence": {
-        "controls": 19,
+        "controls": 20,
         "table": [
           {
             "control": "mode",
@@ -298,6 +318,11 @@
           },
           {
             "control": "accumulateOn",
+            "measured": "ledge count",
+            "pass": true
+          },
+          {
+            "control": "ledgeScope",
             "measured": "ledge count",
             "pass": true
           },

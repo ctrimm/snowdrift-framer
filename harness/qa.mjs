@@ -255,11 +255,33 @@ await sim.ctx.close()
     const match = await run(".card")
     const nomatch = await run(".does-not-exist")
     const invalid = await run("[[[not valid")
+    // Scoping ("Search inside") and read-only targeting
+    const scoped = async (ledgeScope) => {
+        const o = await open(`fixture.html?${q({ qa: "1", manual: "1", selector: ".card", props: { intensity: 80, ledgeScope } })}`)
+        await o.page.waitForTimeout(300)
+        const r = await o.page.evaluate(() => {
+            const snap = () => Array.from(document.querySelectorAll(".card")).map((el) => el.outerHTML + "|" + el.getAttribute("style")).join("\n")
+            const before = snap()
+            const i = window.__snowdrift[0]
+            i.scanLedges()
+            for (let k = 0; k < 60 * 20; k++) i.step(1 / 60)
+            i.render()
+            const first = document.querySelector(".fixture-section")
+            return { ledges: i.sim.ledges.length, allInScope: i.sim.ledges.every((l) => !!first && first.contains(l.el)), untouched: snap() === before }
+        })
+        await o.ctx.close()
+        return { ...r, errors: o.errors }
+    }
+    const inScope = await scoped(".fixture-section")
+    const missingScope = await scoped("#no-such-container")
+    const pageWide = await scoped("")
+    const scopeOk = inScope.ledges >= 1 && inScope.allInScope && missingScope.ledges === 0 && pageWide.ledges > inScope.ledges && [inScope, missingScope, pageWide].every((x) => x.untouched && x.errors.length === 0)
     const visible = match.ledges.filter((l) => l.elTop > 0 && l.elTop < 800)
     const aligned = match.ledges.every((l) => Math.abs(l.top - l.elTop) < 0.6 && Math.abs(l.x0 - Math.max(0, l.elLeft)) < 0.6)
     const accumulated = visible.length > 0 && visible.every((l) => l.mean > 0.5)
-    const pass = accumulated && aligned && nomatch.ledges.length === 0 && invalid.ledges.length === 0 && nomatch.ground > 0 && invalid.ground > 0 && [match, nomatch, invalid].every((x) => x.errors.length === 0)
-    record(6, "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors", pass, {
+    const pass = accumulated && aligned && nomatch.ledges.length === 0 && invalid.ledges.length === 0 && nomatch.ground > 0 && invalid.ground > 0 && [match, nomatch, invalid].every((x) => x.errors.length === 0) && scopeOk
+    record(6, "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; Search inside scopes targets; matched elements are never modified", pass, {
+        scoping: { searchInsideFirstSection: inScope, missingContainer: missingScope, wholePage: pageWide },
         matching: { ledges: match.ledges.length, visibleLedgeMeans: visible.map((l) => l.mean), alignedToElementTop: aligned, groundMean: match.ground },
         nonMatching: { ledges: nomatch.ledges.length, groundMean: nomatch.ground, errors: nomatch.errors },
         invalidSelector: { ledges: invalid.ledges.length, groundMean: invalid.ground, errors: invalid.errors },
@@ -532,6 +554,7 @@ await sim.ctx.close()
         ["gustiness", { gustiness: 0, wind: 0 }, { gustiness: 100, wind: 0 }, (a, b) => Math.abs(b.windNow) > 1 && Math.abs(a.windNow) < 1e-9, "wind at t=10 s"],
         ["accumulation", { accumulation: false }, { accumulation: true }, (a, b) => a.ground === 0 && b.ground > 0, "ground pile"],
         ["accumulateOn", { accumulateOn: "" }, { accumulateOn: ".card" }, (a, b) => a.ledges === 0 && b.ledges >= 1, "ledge count"],
+        ["ledgeScope", { accumulateOn: ".card", ledgeScope: "" }, { accumulateOn: ".card", ledgeScope: "#no-such-container" }, (a, b) => a.ledges >= 1 && b.ledges === 0, "ledge count"],
         ["maxPile", { maxPile: 4, startSnow: 100 }, { maxPile: 80, startSnow: 100 }, (a, b) => b.ground > a.ground * 5, "pile height at cap"],
         ["melt", { melt: "still", startSnow: 80, intensity: 0 }, { melt: "fast", startSnow: 80, intensity: 0 }, (a, b) => b.ground < a.ground, "pile after 10 s"],
         ["startSnow", { startSnow: 0, intensity: 0 }, { startSnow: 80, intensity: 0 }, (a, b) => a.ground === 0 && b.ground > 10, "initial pile"],
@@ -563,7 +586,7 @@ await sim.ctx.close()
         await r.ctx.close()
     }
     table.push({ control: "reducedMotion", measured: "under prefers-reduced-motion: Calm = static seeded pile, Full = running snowfall", pass: !rm[0].running && rm[0].ground > 0 && rm[1].running && rm[1].t > 0 })
-    record(12, "Every control changes what it names", table.every((r) => r.pass) && table.length === 19, { controls: table.length, table })
+    record(12, "Every control changes what it names", table.every((r) => r.pass) && table.length === 20, { controls: table.length, table })
 }
 
 // ── Editor zoom: a Section inside a CSS-scaled ancestor sizes to its layout box ──
