@@ -45,3 +45,49 @@ contradicts it; never let an unevidenced call harden into lore.
   Same pattern as Turnaround: repo + local harness + `component/INSTALL.md`
   are the deliverables; Framer assembly follows INSTALL.md with or without
   Framer tools in the session. See AGENT_INSTRUCTIONS §2.
+- **D11 — Flake budget: 1,800 at Intensity 100 on 1920×1080, hard cap 2,340
+  (2026-11-29).** Spec started at 900. At 900, small Section frames (Blizzard
+  preset, ~255×260) got ~30 flakes and read as empty. The harness frame gate at
+  the doubled budget (Intensity 55 default → 990 flakes, 1920×1080, 10 ledges)
+  measured p95 frame interval 16.7 ms and component work p95 2.1 ms
+  (`harness/qa-results.json`, gate 11), far inside the 20 ms budget. Area factor
+  clamps at 1.3× so 4K screens stop at 2,340.
+- **D12 — Pile constants (2026-11-29).** 4 px columns; repose threshold 2.4 px
+  per column (≈31°), relaxed until settled (≤ 8 passes/tick); deposit =
+  radius × 2.2 spread ¼-weighted over five columns. A first pass used r² on
+  three columns and let a single near flake spike a column by ~13 px, breaking
+  the slope gate (worst slope 4.9 px). Each column's cap varies 0.88–1.0 × Max
+  pile height on a smooth wave, so a full pile undulates as a drift instead of a
+  flat slab (seen in the Blizzard capture). Ledges cap at max(4 px, ⅓ × Max
+  pile). Only mid and near flakes land on ledges; far flakes fall "behind" the
+  page, which reads as depth. Gate 4: mean ground height rises monotonically
+  over 60 s and settles at 33.9 of 36 px with max 36.0.
+- **D13 — Melt presets (2026-11-29).** Still 0 · Slow 1.5 · Thaw 12 · Fast thaw
+  40 px/min. Thaw loses ≥ 50 % of a 32 px pile in two simulated minutes (gate
+  5); Slow is low enough that snowfall at Intensity 55 still out-paces it.
+- **D14 — "Start with snow" control added (2026-11-29).** The §4 Thaw preset has
+  to start with a pile for visitors to watch it shrink, and owners asked for a
+  scene that "arrives snowy" have no other way to get one. One extra control
+  (0–100 % of Max pile height, default 0). The Calm reduced-motion scene uses
+  max(45 %, this). Total controls: 19.
+- **D15 — Overlay renders through a portal to `document.body` (2026-11-29).**
+  Framer wraps code components in transformed containers; `position: fixed`
+  inside a transformed ancestor is relative to that ancestor, not the viewport.
+  The Overlay canvas is portalled to `body` so it really is fixed. In the
+  editor canvas (`RenderTarget.canvas`) Overlay previews inside its own box
+  instead, so it never covers the owner's canvas.
+- **D16 — Section size comes from the layout box, not the screen box
+  (2026-11-29).** In the Framer editor, Section previews drew piles over only
+  part of the frame: `getBoundingClientRect` returns the zoomed size under the
+  canvas's CSS transform. Section now measures `offsetWidth/offsetHeight` and
+  divides ledge coordinates by the measured scale. The harness checks a Section
+  under a 0.4× transform (qa-results `extra.editorZoom`). Framer's own
+  screenshot of the demo page still showed partial piles in the four preset
+  boxes after this fix. The cause is not established (the screenshot renderer
+  is not the editor or a published page). Verify in Preview before
+  submission; see SUBMISSION_CHECKLIST.
+- **D17 — Sticky/fixed ledge targets are tracked live (2026-11-29).** Ledges are
+  stored in document coordinates and drawn offset by scroll (gate 7: 0.000 px
+  error after a 1000 px scroll). Elements inside a `position: fixed` ancestor
+  keep viewport coordinates; `sticky` ones are re-measured each frame, so a
+  sticky nav keeps its cap while the page scrolls under it.

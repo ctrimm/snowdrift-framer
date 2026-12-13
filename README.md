@@ -43,5 +43,17 @@ seasonal funnel product for the Ignite Bright catalog.
 
 ## Status
 
-Seeded 2026-11-29. Not yet built. Build runs on Claude Code (cloud) from
-`AGENT_INSTRUCTIONS.md`; see that file §2 for the environment rules.
+Built 2026-11-29. Component, INSTALL.md and harness are in the repo. All 12 QA
+gates pass (`harness/qa-results.json`). The Framer project "Snowdrift —
+Realistic Snow" has the code file, the Demo page and the Start Here page.
+Remaining before submission: SUBMISSION_CHECKLIST.md.
+
+Run the harness:
+
+```sh
+cd harness
+npm install
+npm run qa          # all gates → qa-results.json + screenshots/
+node gallery.mjs    # regenerate marketplace/ captures
+npm run serve       # http://localhost:8787/demo.html
+```

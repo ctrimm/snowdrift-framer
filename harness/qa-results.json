@@ -1,0 +1,391 @@
+{
+  "product": "Snowdrift",
+  "component": "component/Snowdrift.tsx",
+  "ranAt": "2026-11-29T22:04:24.624Z",
+  "environment": {
+    "runner": "harness/qa.mjs",
+    "browser": "Chromium (Playwright, headless)",
+    "note": "Gates run against the component source bundled with a `framer` stand-in (harness/shim/framer.tsx). Framer-side checks are tracked separately in SUBMISSION_CHECKLIST.md."
+  },
+  "allPass": true,
+  "gates": [
+    {
+      "gate": 1,
+      "name": "Flake count scales with Intensity and area; zero console errors in all modes",
+      "pass": true,
+      "evidence": {
+        "countsByAreaAtIntensity_0_25_55_100": {
+          "1920x1080": [
+            0,
+            450,
+            990,
+            1800
+          ],
+          "960x540": [
+            0,
+            113,
+            248,
+            450
+          ],
+          "3840x2160": [
+            0,
+            585,
+            1287,
+            2340
+          ],
+          "hardCap": 2340,
+          "atFullHd": 1800
+        },
+        "quarterAreaRatioAt100": 0.25,
+        "hardCap": 2340,
+        "pagesChecked": 12,
+        "consoleErrors": 0
+      }
+    },
+    {
+      "gate": 2,
+      "name": "Depth: near flakes larger, faster, more wind-responsive than far",
+      "pass": true,
+      "evidence": {
+        "layers": [
+          {
+            "layer": "far",
+            "count": 916,
+            "meanRadius": 1.2,
+            "meanFallSpeed": 33.1,
+            "windDriftPxPerFlakePerSec": 40.8
+          },
+          {
+            "layer": "mid",
+            "count": 643,
+            "meanRadius": 2.21,
+            "meanFallSpeed": 57.4,
+            "windDriftPxPerFlakePerSec": 63.9
+          },
+          {
+            "layer": "near",
+            "count": 241,
+            "meanRadius": 3.67,
+            "meanFallSpeed": 100.5,
+            "windDriftPxPerFlakePerSec": 85.9
+          }
+        ],
+        "mixShare": [
+          0.51,
+          0.36,
+          0.13
+        ]
+      }
+    },
+    {
+      "gate": 3,
+      "name": "Wind +80 drifts right ≥3× Wind 0; Gustiness 80 varies wind over 30 s",
+      "pass": true,
+      "evidence": {
+        "meanDriftWind80PxPerSec": 54.7,
+        "meanSignedDriftWind0PxPerSec": -0.01,
+        "meanAbsDriftWind0PxPerSec": 0.49,
+        "ratio": 112.3,
+        "gust80": {
+          "stdevPxPerSec": 48.8,
+          "min": -94.8,
+          "max": 102.2
+        },
+        "gust0StdevPxPerSec": 0
+      }
+    },
+    {
+      "gate": 4,
+      "name": "Accumulation grows monotonically over 60 s, caps at Max pile (±10%), repose holds the slope",
+      "pass": true,
+      "evidence": {
+        "meanHeightAt10sIntervals": [
+          3.85,
+          6.81,
+          9.71,
+          12.08,
+          14.7,
+          16.89
+        ],
+        "monotonic": true,
+        "simulatedSecondsToReach90PctOfCap": 115,
+        "meanAtCap": 33.86,
+        "maxAtCap": 35.97,
+        "maxPile": 36,
+        "worstNeighbourSlopePx": 2.483,
+        "reposeThresholdPx": 2.4
+      }
+    },
+    {
+      "gate": 5,
+      "name": "Melt: Thaw loses ≥50% in the window; Still loses none",
+      "pass": true,
+      "evidence": {
+        "windowSimulatedSeconds": 120,
+        "thaw": {
+          "before": 24.73,
+          "after": 2.34,
+          "loss": "90.6%"
+        },
+        "still": {
+          "before": 24.73,
+          "after": 24.73,
+          "loss": "0%"
+        },
+        "meltPresetsPxPerMin": {
+          "still": 0,
+          "slow": 1.5,
+          "thaw": 12,
+          "fast": 40
+        }
+      }
+    },
+    {
+      "gate": 6,
+      "name": "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors",
+      "pass": true,
+      "evidence": {
+        "matching": {
+          "ledges": 9,
+          "visibleLedgeMeans": [
+            9.56,
+            9.67,
+            9.61,
+            1.48,
+            1.87,
+            1.15
+          ],
+          "alignedToElementTop": true,
+          "groundMean": 9.22
+        },
+        "nonMatching": {
+          "ledges": 0,
+          "groundMean": 23.58,
+          "errors": []
+        },
+        "invalidSelector": {
+          "ledges": 0,
+          "groundMean": 23.58,
+          "errors": []
+        },
+        "screenshots": [
+          "screenshots/gate06-ledges-card.png",
+          "screenshots/gate06-ledges-doesnotexist.png",
+          "screenshots/gate06-ledges-notvalid.png"
+        ]
+      }
+    },
+    {
+      "gate": 7,
+      "name": "Overlay geometry: after scrolling 1000 px, ledges sit exactly on their elements",
+      "pass": true,
+      "evidence": {
+        "ledgesBeforeRescan": 10,
+        "maxOffsetPxBeforeRescan": 0,
+        "maxOffsetPxAfterRescan": 0,
+        "screenshots": [
+          "screenshots/gate07-before-scroll.png",
+          "screenshots/gate07-after-scroll-1000.png"
+        ]
+      }
+    },
+    {
+      "gate": 8,
+      "name": "Reduced motion (Calm scene): no falling flakes, a static pile renders",
+      "pass": true,
+      "evidence": {
+        "loopRunning": false,
+        "paintedPixelsInFallingZone": 0,
+        "paintedPixelsInPileZone": 13369,
+        "groundMeanPx": 12.52,
+        "frameIdenticalAfter1500ms": true,
+        "simulatedTime": 0,
+        "screenshot": "screenshots/gate08-reduced-motion-calm.png"
+      }
+    },
+    {
+      "gate": 9,
+      "name": "Hidden tab: simulation time does not advance while hidden; no pile jump on return",
+      "pass": true,
+      "evidence": {
+        "simTimeWhenHidden": 2.366,
+        "simTimeAfter3sHidden": 2.366,
+        "groundMeanUnchanged": true,
+        "animationFramesWhileHidden": 0,
+        "resumed": true,
+        "simAdvanceInFirst200msBack": 0.2
+      }
+    },
+    {
+      "gate": 10,
+      "name": "Resize: pile profile survives 1200→700 px (resampled, not zeroed)",
+      "pass": true,
+      "evidence": {
+        "widthBefore": 1200,
+        "widthAfter": 700,
+        "columnsBefore": 301,
+        "columnsAfter": 176,
+        "profileCorrelation": 0.9997,
+        "meanHeightBefore": 16.13,
+        "meanHeightAfter": 16.16,
+        "screenshots": [
+          "screenshots/gate10-before-resize-1200.png",
+          "screenshots/gate10-after-resize-700.png"
+        ]
+      }
+    },
+    {
+      "gate": 11,
+      "name": "Frame budget: p95 frame time < 20 ms at defaults (Intensity 55), Overlay, three fixture sections",
+      "pass": true,
+      "evidence": {
+        "viewport": "1920x1080, DPR 1, headless Chromium (software raster)",
+        "frames": 360,
+        "frameIntervalP50ms": 16.7,
+        "frameIntervalP95ms": 16.8,
+        "componentWorkP50ms": 1.9,
+        "componentWorkP95ms": 2.5,
+        "flakes": 990,
+        "ledges": 10
+      }
+    },
+    {
+      "gate": 12,
+      "name": "Every control changes what it names",
+      "pass": true,
+      "evidence": {
+        "controls": 19,
+        "table": [
+          {
+            "control": "mode",
+            "measured": "canvas position absolute → fixed",
+            "pass": true
+          },
+          {
+            "control": "intensity",
+            "measured": "flake count",
+            "pass": true
+          },
+          {
+            "control": "flakeSize",
+            "measured": "mean flake radius",
+            "pass": true
+          },
+          {
+            "control": "fallSpeed",
+            "measured": "flakes reaching the ground in 10 s",
+            "pass": true
+          },
+          {
+            "control": "sway",
+            "measured": "rendered frame differs",
+            "pass": true
+          },
+          {
+            "control": "wind",
+            "measured": "net drift direction",
+            "pass": true
+          },
+          {
+            "control": "gustiness",
+            "measured": "wind at t=10 s",
+            "pass": true
+          },
+          {
+            "control": "accumulation",
+            "measured": "ground pile",
+            "pass": true
+          },
+          {
+            "control": "accumulateOn",
+            "measured": "ledge count",
+            "pass": true
+          },
+          {
+            "control": "maxPile",
+            "measured": "pile height at cap",
+            "pass": true
+          },
+          {
+            "control": "melt",
+            "measured": "pile after 10 s",
+            "pass": true
+          },
+          {
+            "control": "startSnow",
+            "measured": "initial pile",
+            "pass": true
+          },
+          {
+            "control": "sparkle",
+            "measured": "live glints",
+            "pass": true
+          },
+          {
+            "control": "flakeColor",
+            "measured": "rendered frame differs",
+            "pass": true
+          },
+          {
+            "control": "pileColor",
+            "measured": "rendered frame differs",
+            "pass": true
+          },
+          {
+            "control": "shadowTint",
+            "measured": "rendered frame differs",
+            "pass": true
+          },
+          {
+            "control": "opacity",
+            "measured": "total painted alpha",
+            "pass": true
+          },
+          {
+            "control": "zIndex",
+            "measured": "overlay canvas z-index",
+            "pass": true
+          },
+          {
+            "control": "reducedMotion",
+            "measured": "under prefers-reduced-motion: Calm = static seeded pile, Full = running snowfall",
+            "pass": true
+          }
+        ]
+      }
+    }
+  ],
+  "extra": {
+    "readabilityScreenshots": [
+      "screenshots/readability-white.png",
+      "screenshots/readability-cream.png",
+      "screenshots/readability-dark.png",
+      "screenshots/readability-photo.png",
+      "screenshots/readability-night.png"
+    ],
+    "pointerTransparency": {
+      "clicks": 1,
+      "topElement": "btn-1",
+      "canvasPointerEvents": "none",
+      "selectedText": ".",
+      "pass": true
+    },
+    "editorZoom": {
+      "simW": 480,
+      "simH": 320,
+      "layoutW": 480,
+      "layoutH": 320,
+      "ledge": {
+        "x0": 60,
+        "x1": 360,
+        "top": 150
+      },
+      "expectedLedge": {
+        "x0": 60,
+        "x1": 360,
+        "top": 150
+      },
+      "pass": true
+    }
+  }
+}
