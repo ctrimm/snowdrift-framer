@@ -91,3 +91,16 @@ contradicts it; never let an unevidenced call harden into lore.
   error after a 1000 px scroll). Elements inside a `position: fixed` ancestor
   keep viewport coordinates; `sticky` ones are re-measured each frame, so a
   sticky nav keeps its cap while the page scrolls under it.
+- **D18 — Framer review follow-ups (2026-12-13).** Framer's automatic code
+  review approved v1 and suggested three improvements, all adopted:
+  (1) ledge targeting is scoped: new **Search inside** container control;
+  empty means Section looks only in its own containing frame and Overlay
+  looks page-wide (documented); a container that isn't found means no
+  ledges, never the whole page; targeting is read-only (gate 6 checks the
+  matched elements' markup is byte-identical before and after).
+  (2) No `any`: typed `SnowEngine`, QA window additions
+  (`SnowdriftQAWindow`, `SnowdriftQAOptions`, `SnowdriftQAHandle`,
+  `SnowdriftQALib`), timers as `ReturnType<typeof setTimeout>`, and
+  `hidden` callbacks typed with `SnowdriftProps`; `strict` typecheck clean.
+  (3) Decorative/reduced-motion behaviour stated in the component doc, the
+  Mode / Accumulate on / Reduced motion descriptions, and INSTALL.md.

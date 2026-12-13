@@ -52,6 +52,17 @@ layer to something simple (e.g. `Nav`) and use that exact name; capitals
 count. Layers inside a component instance carry the names used inside the
 component.
 
+**Where it looks ("Search inside"):** by default a **Section** only looks
+inside the frame it sits in, and an **Overlay** (which snows over the whole
+page) looks across the page. To keep it predictable, put a container selector
+in **Search inside**, e.g. `[data-framer-name="Hero"]`: only matches inside
+that container get snow. If the container isn't found, no ledges are used —
+it never falls back to the whole page.
+
+**Read-only:** Snowdrift only *measures* the elements it matches (their box
+and whether they're sticky/fixed). It never changes them: no styles, classes,
+attributes or event listeners are added.
+
 **How it behaves (best-effort by design):**
 
 - Re-scans on resize, when scrolling settles, and every 2 seconds, so layers
@@ -76,7 +87,8 @@ component.
 | Wind             | −100 (left) to +100 (right); ±100 = 120 px/s. |
 | Gustiness        | 0–100; layered gusts on periods of ~5–19 s, up to ±140 px/s. |
 | Accumulation     | On/off. Off = falling snow only. |
-| Accumulate on    | CSS selector for ledges (see above). Empty = ground only. |
+| Accumulate on    | CSS selector for ledges (see above). Empty = ground only. Read-only. |
+| Search inside    | Container selector that limits where ledges are looked for. Empty = the Section's own frame, or the whole page for Overlay. |
 | Max pile height  | Ground pile cap in px (ledges ≈ ⅓ of this). |
 | Melt rate        | Still 0 · Slow 1.5 · Thaw 12 · Fast thaw 40 px/min. |
 | Start with snow  | 0–100 % of Max pile height already on the ground at page load. |
@@ -86,7 +98,21 @@ component.
 | Shadow tint      | Base shading and contour that make piles read on light pages. |
 | Opacity          | 0–100 % for the whole effect. |
 | Z-index          | Overlay only. Default 999: above normal page content; raise or lower to sit under your own modals or sticky UI. |
-| Reduced motion   | Calm scene (default): for visitors with reduced motion, piles only, no falling snow, no sparkle. Owner's full effect: everyone sees the same. |
+| Reduced motion   | Calm scene (default, recommended): for visitors with reduced motion, a still scene: settled piles only, no falling snow, no sparkle, no animation loop. Owner's full effect: ignores the visitor's setting. |
+
+## Accessibility: decorative only
+
+Snowdrift is purely decorative and carries no content. Its canvas is
+`aria-hidden`, has `pointer-events: none` (every click, hover and text
+selection reaches the page underneath), and never takes focus. Screen readers
+skip it entirely. Nothing on the page depends on it, so removing it never
+changes what a visitor can read or do.
+
+Reduced motion follows the visitor's `prefers-reduced-motion` setting live:
+with **Calm scene**, a visitor who asks for less motion sees still snow already
+settled on the ground and ledges, with no movement at all. We recommend
+leaving it on Calm; "Owner's full effect" exists for art-directed pages but
+overrides the visitor's preference.
 
 ## 5. Performance notes
 
