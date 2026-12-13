@@ -104,3 +104,37 @@ contradicts it; never let an unevidenced call harden into lore.
   `hidden` callbacks typed with `SnowdriftProps`; `strict` typecheck clean.
   (3) Decorative/reduced-motion behaviour stated in the component doc, the
   Mode / Accumulate on / Reduced motion descriptions, and INSTALL.md.
+- **D19 — Second Framer review round (2026-12-13).** A moderator made four
+  recommendations. All four are adopted, and the rules are recorded in
+  `docs/FRAMER_COMPONENT_RULES.md` §1, §3, §4 and §5.
+  1. **Static rendering.** `useIsStaticRenderer()` gates the engine. On the
+     editor canvas, in thumbnails and in exports, no rAF loop, interval,
+     observer or ledge scan starts. A still SVG fallback (`StaticSnow`)
+     previews the flakes and drift from props. `RenderTarget` stays only as
+     an extra check that keeps an Overlay inside its box on the canvas. New
+     gate 13 simulates the CANVAS, EXPORT and THUMBNAIL targets. It counts
+     0 rAF, 0 intervals and 0 DOM queries from page load, and checks that
+     the fallback renders.
+  2. **No document-wide targeting.** `ledgeRoot` never returns or queries
+     `document`.
+     - With Search inside empty, it uses the frame Snowdrift sits in, in
+       both modes. The Overlay's old page-wide default is gone.
+     - A container selector resolves to the nearest ancestor
+       (`host.closest`), or else a match inside that frame.
+     - `safeQuery` no longer defaults its root to `document`.
+     - Gate 6 spies on `Document.prototype.querySelector(All)` during a
+       scan and expects 0 calls. It also checks that a Section can't reach
+       a container outside its own frame.
+  3. **Reduced motion always respected.** The Reduced motion control
+     ("Owner's full effect") is removed. Visitors who prefer reduced motion
+     always get the calm scene. Gate 8 now passes a leftover
+     `reducedMotion: "full"` and still requires a still scene. Gate 12 now
+     covers 19 controls.
+  4. **Memoized settings.** The `JSON.stringify(toSettings(props))` effect
+     key is replaced by `React.useMemo` on the ten props the simulation
+     reads. The effect depends on that value.
+
+  Migration: a saved instance that was set to "Owner's full effect" now gets
+  the calm scene for visitors who prefer reduced motion. An Overlay that
+  relied on page-wide ledges needs Snowdrift in the page's top frame, or a
+  Search inside selector naming a parent frame. INSTALL §3 explains both.

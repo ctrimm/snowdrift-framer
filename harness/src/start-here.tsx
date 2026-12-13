@@ -21,7 +21,6 @@ const CONTROLS: [string, string][] = [
     ["Shadow tint", "The blue-grey shading and contour that make piles read on light pages."],
     ["Opacity", "Overall strength of the whole effect."],
     ["Z-index", "Overlay stacking order. Default 999: above page content, below your own modals if they use more."],
-    ["Reduced motion", "Calm scene (default): visitors who ask for less motion see snow already fallen, none falling. Owner's full effect: everyone sees the same thing."],
 ]
 
 const MORE: [string, string][] = [
@@ -48,7 +47,7 @@ function StartHere() {
             <ol>
                 <li>Drag the Snowdrift component onto your page (Insert → your component, or paste from the Marketplace).</li>
                 <li>For whole-site snow, keep Mode on <strong>Overlay</strong>. The component's own box can be any size; the snow covers the viewport.</li>
-                <li>Publish or preview — the editor shows a preview inside the box so it never covers your canvas.</li>
+                <li>Publish or preview to see it snow. The editor shows a still picture inside the box, so it never covers or slows your canvas.</li>
             </ol>
 
             <H2>Overlay vs Section</H2>
@@ -79,7 +78,7 @@ function StartHere() {
             <p>One canvas, one animation loop, pixel ratio capped at 2, and the flake count scales with the area it covers. It pauses whenever the tab is hidden, and Section instances also pause when scrolled off-screen. It was tested against a 20 ms frame budget (95th percentile) at the default settings. Several Section instances on one page are fine; if a page feels heavy, lower Intensity first.</p>
 
             <H2>Reduced motion</H2>
-            <p>Visitors whose system asks for reduced motion get a calm, still scene by default — snow already fallen, none falling, no sparkle. Set <strong>Reduced motion</strong> to “Owner's full effect” only if you are sure.</p>
+            <p>Visitors whose system asks for reduced motion always get a calm, still scene: snow already fallen, none falling, no sparkle. There is no setting that overrides this.</p>
 
             <H2>A seasonal note</H2>
             <p>In January, turn Intensity down rather than off — a light snowfall over settled drifts keeps the season going without shouting. Turn it off with the thaw.</p>

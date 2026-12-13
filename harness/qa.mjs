@@ -26,14 +26,15 @@ function record(gate, name, pass, evidence) {
     if (!pass) console.log("      ", JSON.stringify(evidence))
 }
 
-async function open(query, { viewport = { width: 1280, height: 800 }, reduced = false } = {}) {
+async function open(query, { viewport = { width: 1280, height: 800 }, reduced = false, init = null, wait = true } = {}) {
     const ctx = await browser.newContext({ viewport, reducedMotion: reduced ? "reduce" : "no-preference" })
+    if (init) await ctx.addInitScript(init)
     const page = await ctx.newPage()
     const errors = []
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()))
     page.on("pageerror", (e) => errors.push(String(e)))
     await page.goto(`${url}/${query}`)
-    await page.waitForFunction(() => (window.__snowdrift || []).length > 0, null, { timeout: 10000 }).catch(() => {})
+    if (wait) await page.waitForFunction(() => (window.__snowdrift || []).length > 0, null, { timeout: 10000 }).catch(() => {})
     return { ctx, page, errors }
 }
 const q = (o) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(typeof v === "string" ? v : JSON.stringify(v))}`).join("&")
@@ -263,11 +264,19 @@ await sim.ctx.close()
             const snap = () => Array.from(document.querySelectorAll(".card")).map((el) => el.outerHTML + "|" + el.getAttribute("style")).join("\n")
             const before = snap()
             const i = window.__snowdrift[0]
+            // Spy: Snowdrift must never query the document itself
+            let docQueries = 0
+            const dqsa = Document.prototype.querySelectorAll
+            const dqs = Document.prototype.querySelector
+            Document.prototype.querySelectorAll = function (...a) { docQueries++; return dqsa.apply(this, a) }
+            Document.prototype.querySelector = function (...a) { docQueries++; return dqs.apply(this, a) }
             i.scanLedges()
+            Document.prototype.querySelectorAll = dqsa
+            Document.prototype.querySelector = dqs
             for (let k = 0; k < 60 * 20; k++) i.step(1 / 60)
             i.render()
             const first = document.querySelector(".fixture-section")
-            return { ledges: i.sim.ledges.length, allInScope: i.sim.ledges.every((l) => !!first && first.contains(l.el)), untouched: snap() === before }
+            return { ledges: i.sim.ledges.length, allInScope: i.sim.ledges.every((l) => !!first && first.contains(l.el)), untouched: snap() === before, docQueries }
         })
         await o.ctx.close()
         return { ...r, errors: o.errors }
@@ -275,13 +284,25 @@ await sim.ctx.close()
     const inScope = await scoped(".fixture-section")
     const missingScope = await scoped("#no-such-container")
     const pageWide = await scoped("")
-    const scopeOk = inScope.ledges >= 1 && inScope.allInScope && missingScope.ledges === 0 && pageWide.ledges > inScope.ledges && [inScope, missingScope, pageWide].every((x) => x.untouched && x.errors.length === 0)
+    // A Section only sees its own frame: a container elsewhere on the page is out of reach
+    const sectionOutside = await (async () => {
+        const o = await open(`fixture.html?${q({ qa: "1", manual: "1", mode: "section", selector: ".card", props: { ledgeScope: ".fixture-section" } })}`)
+        await o.page.waitForTimeout(300)
+        const r = await o.page.evaluate(() => {
+            const i = window.__snowdrift[0]
+            i.scanLedges()
+            return { ledges: i.sim.ledges.length }
+        })
+        await o.ctx.close()
+        return r
+    })()
+    const scopeOk = inScope.ledges >= 1 && inScope.allInScope && missingScope.ledges === 0 && pageWide.ledges > inScope.ledges && sectionOutside.ledges === 0 && [inScope, missingScope, pageWide].every((x) => x.untouched && x.docQueries === 0 && x.errors.length === 0)
     const visible = match.ledges.filter((l) => l.elTop > 0 && l.elTop < 800)
     const aligned = match.ledges.every((l) => Math.abs(l.top - l.elTop) < 0.6 && Math.abs(l.x0 - Math.max(0, l.elLeft)) < 0.6)
     const accumulated = visible.length > 0 && visible.every((l) => l.mean > 0.5)
     const pass = accumulated && aligned && nomatch.ledges.length === 0 && invalid.ledges.length === 0 && nomatch.ground > 0 && invalid.ground > 0 && [match, nomatch, invalid].every((x) => x.errors.length === 0) && scopeOk
-    record(6, "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; Search inside scopes targets; matched elements are never modified", pass, {
-        scoping: { searchInsideFirstSection: inScope, missingContainer: missingScope, wholePage: pageWide },
+    record(6, "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; the search is scoped to Snowdrift's own frame, never the document; matched elements are never modified", pass, {
+        scoping: { searchInsideFirstSection: inScope, missingContainer: missingScope, ownFrameDefault: pageWide, sectionScopeOutsideItsFrame: sectionOutside, note: "docQueries counts Document.querySelector(All) calls during a scan; must be 0" },
         matching: { ledges: match.ledges.length, visibleLedgeMeans: visible.map((l) => l.mean), alignedToElementTop: aligned, groundMean: match.ground },
         nonMatching: { ledges: nomatch.ledges.length, groundMean: nomatch.ground, errors: nomatch.errors },
         invalidSelector: { ledges: invalid.ledges.length, groundMean: invalid.ground, errors: invalid.errors },
@@ -329,7 +350,8 @@ await sim.ctx.close()
 
 // ── Gate 8: reduced motion, Calm scene ──
 {
-    const o = await open(`fixture.html?${q({ qa: "1", selector: ".card", bg: "night" })}`, { reduced: true })
+    // The old "Owner's full effect" value is passed on purpose: nothing overrides the visitor's setting
+    const o = await open(`fixture.html?${q({ qa: "1", selector: ".card", bg: "night", props: { reducedMotion: "full" } })}`, { reduced: true })
     await o.page.waitForTimeout(800)
     const read = () =>
         o.page.evaluate(() => {
@@ -361,7 +383,7 @@ await sim.ctx.close()
     await o.page.screenshot({ path: path.join(shots, "gate08-reduced-motion-calm.png") })
     await o.ctx.close()
     const pass = !a.running && a.upper === 0 && a.lower > 0 && a.hash === b.hash && a.t === 0
-    record(8, "Reduced motion (Calm scene): no falling flakes, a static pile renders", pass, {
+    record(8, "Reduced motion is always respected: no falling flakes, a static pile renders (even with a leftover 'full' value)", pass, {
         loopRunning: a.running,
         paintedPixelsInFallingZone: a.upper,
         paintedPixelsInPileZone: a.lower,
@@ -505,7 +527,7 @@ await sim.ctx.close()
 // ── Gate 12: every control changes what it names ──
 {
     const o = await open(`controls.html?qa=1&manual=1&seed=21`, { reduced: false })
-    const base = { intensity: 55, flakeSize: 1, fallSpeed: 1, sway: 50, wind: 10, gustiness: 35, accumulation: true, accumulateOn: "", maxPile: 36, melt: "slow", sparkle: true, flakeColor: "#FFFFFF", pileColor: "#F5F9FF", shadowTint: "#8FA6C4", opacity: 95, zIndex: 999, reducedMotion: "calm", startSnow: 0 }
+    const base = { intensity: 55, flakeSize: 1, fallSpeed: 1, sway: 50, wind: 10, gustiness: 35, accumulation: true, accumulateOn: "", maxPile: 36, melt: "slow", sparkle: true, flakeColor: "#FFFFFF", pileColor: "#F5F9FF", shadowTint: "#8FA6C4", opacity: 95, zIndex: 999, startSnow: 0 }
     const probe = async (props, steps = 600) =>
         o.page.evaluate(
             async ({ props, steps }) => {
@@ -572,21 +594,46 @@ await sim.ctx.close()
         table.push({ control: name, measured: what, pass: !!check(a, b) })
     }
     await o.ctx.close()
-    // Reduced motion control needs the media query emulated
-    const rm = []
-    for (const reducedMotion of ["calm", "full"]) {
-        const r = await open(`controls.html?qa=1&seed=21`, { reduced: true })
-        const res = await r.page.evaluate(async (props) => {
-            const idx = await window.mount(props)
-            await new Promise((res) => setTimeout(res, 600))
-            const i = window.__snowdrift[idx]
-            return { running: i.isRunning(), t: i.sim.t, ground: i.sim.ground.mean() }
-        }, { ...base, reducedMotion })
-        rm.push(res)
-        await r.ctx.close()
+    record(12, "Every control changes what it names", table.every((r) => r.pass) && table.length === 19, { controls: table.length, table })
+}
+
+// ── Gate 13: static renders start nothing and show a still fallback ──
+{
+    // Counts animation frames, intervals and DOM queries from the moment the page loads
+    const init = () => {
+        const w = window
+        w.__counts = { raf: 0, interval: 0, query: 0 }
+        const raf = w.requestAnimationFrame.bind(w)
+        w.requestAnimationFrame = (cb) => (w.__counts.raf++, raf(cb))
+        const si = w.setInterval.bind(w)
+        w.setInterval = (...a) => (w.__counts.interval++, si(...a))
+        for (const proto of [Document.prototype, Element.prototype]) {
+            const qsa = proto.querySelectorAll
+            const qs = proto.querySelector
+            proto.querySelectorAll = function (...a) { w.__counts.query++; return qsa.apply(this, a) }
+            proto.querySelector = function (...a) { w.__counts.query++; return qs.apply(this, a) }
+        }
     }
-    table.push({ control: "reducedMotion", measured: "under prefers-reduced-motion: Calm = static seeded pile, Full = running snowfall", pass: !rm[0].running && rm[0].ground > 0 && rm[1].running && rm[1].t > 0 })
-    record(12, "Every control changes what it names", table.every((r) => r.pass) && table.length === 20, { controls: table.length, table })
+    const runs = {}
+    for (const [target, mode] of [["CANVAS", "overlay"], ["EXPORT", "section"], ["THUMBNAIL", "overlay"]]) {
+        const o = await open(`fixture.html?${q({ qa: "1", target, mode, selector: ".card", props: { intensity: 80, startSnow: 40 } })}`, { init, wait: false })
+        await o.page.waitForTimeout(1200)
+        runs[`${target}-${mode}`] = await o.page.evaluate(() => ({
+            ...window.__counts,
+            liveCanvases: document.querySelectorAll("canvas[data-snowdrift]").length,
+            staticFallbacks: document.querySelectorAll("[data-snowdrift-static] circle").length > 0 ? 1 : 0,
+            engines: (window.__snowdrift || []).length,
+        }))
+        runs[`${target}-${mode}`].errors = o.errors
+        if (mode === "section") await o.page.screenshot({ path: path.join(shots, "gate13-static-export.png") })
+        await o.ctx.close()
+    }
+    const pass = Object.values(runs).every((r) => r.raf === 0 && r.interval === 0 && r.query === 0 && r.liveCanvases === 0 && r.staticFallbacks === 1 && r.engines === 0 && r.errors.length === 0)
+    record(13, "Static renders (editor canvas, export, thumbnail): a still SVG fallback, with no animation frames, intervals or DOM queries from Snowdrift", pass, {
+        runs,
+        note: "Counts cover the whole page after load; the fixture page itself requests none.",
+        screenshot: "screenshots/gate13-static-export.png",
+    })
 }
 
 // ── Editor zoom: a Section inside a CSS-scaled ancestor sizes to its layout box ──

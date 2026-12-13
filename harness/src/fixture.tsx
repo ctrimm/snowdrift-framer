@@ -7,6 +7,8 @@ import Snowdrift from "../../component/Snowdrift"
 
 const q = new URLSearchParams(location.search)
 const bg = q.get("bg") || "night"
+// target=CANVAS|EXPORT|THUMBNAIL simulates a Framer static render
+if (q.get("target")) (globalThis as any).__RENDER_TARGET__ = q.get("target")
 const mode = (q.get("mode") || "overlay") as "overlay" | "section"
 const selector = q.get("selector") ?? ""
 const extra = (() => {

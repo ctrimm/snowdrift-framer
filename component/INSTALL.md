@@ -52,12 +52,18 @@ layer to something simple (e.g. `Nav`) and use that exact name; capitals
 count. Layers inside a component instance carry the names used inside the
 component.
 
-**Where it looks ("Search inside"):** by default a **Section** only looks
-inside the frame it sits in, and an **Overlay** (which snows over the whole
-page) looks across the page. To keep it predictable, put a container selector
-in **Search inside**, e.g. `[data-framer-name="Hero"]`: only matches inside
-that container get snow. If the container isn't found, no ledges are used —
-it never falls back to the whole page.
+**Where it looks ("Search inside"):** Snowdrift never searches the whole
+document. It starts from where you placed it:
+
+- **Empty (default):** only inside the frame Snowdrift sits in. For an
+  Overlay, put Snowdrift in your page's top frame (next to the nav and
+  sections) and that frame is what it searches.
+- **A container selector**, e.g. `[data-framer-name="Hero"]`: the nearest
+  frame *around* Snowdrift with that name (use this to widen the search to a
+  parent frame), or else a frame with that name *inside* Snowdrift's own frame
+  (use this to narrow it to one area).
+- If the container isn't found, no ledges are used. It never falls back to
+  the whole page.
 
 **Read-only:** Snowdrift only *measures* the elements it matches (their box
 and whether they're sticky/fixed). It never changes them: no styles, classes,
@@ -88,7 +94,7 @@ attributes or event listeners are added.
 | Gustiness        | 0–100; layered gusts on periods of ~5–19 s, up to ±140 px/s. |
 | Accumulation     | On/off. Off = falling snow only. |
 | Accumulate on    | CSS selector for ledges (see above). Empty = ground only. Read-only. |
-| Search inside    | Container selector that limits where ledges are looked for. Empty = the Section's own frame, or the whole page for Overlay. |
+| Search inside    | Where ledges are looked for, starting from Snowdrift itself. Empty = the frame it sits in. A selector = the nearest parent frame that matches, or a matching frame inside its own frame. Never the whole document. |
 | Max pile height  | Ground pile cap in px (ledges ≈ ⅓ of this). |
 | Melt rate        | Still 0 · Slow 1.5 · Thaw 12 · Fast thaw 40 px/min. |
 | Start with snow  | 0–100 % of Max pile height already on the ground at page load. |
@@ -98,7 +104,6 @@ attributes or event listeners are added.
 | Shadow tint      | Base shading and contour that make piles read on light pages. |
 | Opacity          | 0–100 % for the whole effect. |
 | Z-index          | Overlay only. Default 999: above normal page content; raise or lower to sit under your own modals or sticky UI. |
-| Reduced motion   | Calm scene (default, recommended): for visitors with reduced motion, a still scene: settled piles only, no falling snow, no sparkle, no animation loop. Owner's full effect: ignores the visitor's setting. |
 
 ## Accessibility: decorative only
 
@@ -108,11 +113,19 @@ selection reaches the page underneath), and never takes focus. Screen readers
 skip it entirely. Nothing on the page depends on it, so removing it never
 changes what a visitor can read or do.
 
-Reduced motion follows the visitor's `prefers-reduced-motion` setting live:
-with **Calm scene**, a visitor who asks for less motion sees still snow already
-settled on the ground and ledges, with no movement at all. We recommend
-leaving it on Calm; "Owner's full effect" exists for art-directed pages but
-overrides the visitor's preference.
+Reduced motion is always respected and follows the visitor's
+`prefers-reduced-motion` setting live. A visitor who asks for less motion sees
+still snow already settled on the ground and ledges, with no falling flakes,
+no sparkle and no animation loop. There is no setting that overrides this.
+
+## In the Framer editor, exports and thumbnails
+
+Wherever Framer renders statically (the editor canvas, thumbnails, exports),
+Snowdrift draws a still picture instead: a scatter of flakes and, with
+Accumulation on, a drift along the bottom, using your colours, Intensity,
+Flake size, Max pile height and Start with snow. No animation loop, timers or
+ledge scanning run there. Use Preview or the published site to see the live
+effect.
 
 ## 5. Performance notes
 

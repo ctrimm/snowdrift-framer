@@ -1,5 +1,5 @@
 // Minimal stand-in for the `framer` module so the component runs outside Framer.
-// Only what Snowdrift imports: addPropertyControls, ControlType, RenderTarget.
+// Only what Snowdrift imports: addPropertyControls, ControlType, RenderTarget, useIsStaticRenderer.
 export const ControlType = {
     Boolean: "boolean",
     Number: "number",
@@ -18,4 +18,10 @@ export const RenderTarget = {
     export: "EXPORT",
     thumbnail: "THUMBNAIL",
     current: () => ((globalThis as any).__RENDER_TARGET__ as string) || "PREVIEW",
+}
+
+/** Static renders: the editor canvas, exports and thumbnails (set via `__RENDER_TARGET__`). */
+export function useIsStaticRenderer(): boolean {
+    const t = RenderTarget.current()
+    return t === RenderTarget.canvas || t === RenderTarget.export || t === RenderTarget.thumbnail
 }

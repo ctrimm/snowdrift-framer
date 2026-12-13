@@ -114,8 +114,8 @@ speed (0.5–2×) · Sway (0–100) · Wind (−100–100) · Gustiness (0–100
 Accumulation on/off · Accumulate on (selector text, default empty) · Max
 pile height (px) · Melt rate (Still / Slow / Thaw / Fast thaw presets mapped
 to px/min) · Sparkle on/off · Flake colour · Pile colour · Shadow tint ·
-Opacity (0–100) · Z-index · Reduced motion (Calm scene / Owner's full
-effect). Wire every control; a control that does nothing is a failed gate.
+Opacity (0–100) · Z-index. (Reduced motion was a control in v1; since D19
+it is always respected and has no override.) Wire every control; a control that does nothing is a failed gate.
 
 ### 3.6 Performance and politeness
 

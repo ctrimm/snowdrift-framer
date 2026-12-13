@@ -4,7 +4,7 @@
 
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { addPropertyControls, ControlType, RenderTarget } from "framer"
+import { addPropertyControls, ControlType, RenderTarget, useIsStaticRenderer } from "framer"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tuned simulation constants (see DECISION_LOG D11–D14 for the evidence)
@@ -742,7 +742,7 @@ const ledgeMemory: WeakMap<Element, Float32Array> = new WeakMap()
 // adds classes or listeners, or changes their styles.
 
 /** Matches `selector` inside `root` only. Invalid selectors match nothing. */
-function safeQuery(selector: string, root: ParentNode = document): Element[] {
+function safeQuery(selector: string, root: ParentNode): Element[] {
     const sel = (selector || "").trim()
     if (!sel) return []
     try {
@@ -766,21 +766,22 @@ function containingFrame(host: Element): Element {
 }
 
 /**
- * Where ledge targets are searched for. A "Search inside" selector wins (no
- * match → no ledges, never the whole page). Otherwise Section looks only
- * inside its own containing frame; Overlay, which snows over the whole page,
- * looks across the document.
+ * Where ledge targets are searched for. Never the whole document: the search
+ * starts from Snowdrift's own position in the page.
+ * - Empty "Search inside": the frame Snowdrift sits in (both modes).
+ * - A selector: the nearest ANCESTOR of Snowdrift that matches it (to widen the
+ *   search to, e.g., the page's top frame), else a match inside Snowdrift's own
+ *   frame (to narrow it to, e.g., the Hero). No match → no ledges.
  */
-function ledgeRoot(scope: string, host: Element, overlay: boolean): ParentNode | null {
+function ledgeRoot(scope: string, host: Element): ParentNode | null {
+    const frame = containingFrame(host)
     const sel = (scope || "").trim()
-    if (sel) {
-        try {
-            return document.querySelector(sel)
-        } catch {
-            return null
-        }
+    if (!sel) return frame
+    try {
+        return host.closest(sel) ?? frame.querySelector(sel)
+    } catch {
+        return null // invalid selector → ground only
     }
-    return overlay ? document : containingFrame(host)
 }
 
 function isFixedLike(el: Element): "fixed" | "sticky" | null {
@@ -812,7 +813,6 @@ interface LedgeSource {
 
 type Mode = "overlay" | "section"
 type Melt = "still" | "slow" | "thaw" | "fast"
-type Reduced = "calm" | "full"
 
 interface SnowdriftProps {
     mode: Mode
@@ -833,7 +833,6 @@ interface SnowdriftProps {
     shadowTint: string
     opacity: number
     zIndex: number
-    reducedMotion: Reduced
     startSnow: number
     style?: React.CSSProperties
 }
@@ -857,11 +856,13 @@ const DEFAULTS: SnowdriftProps = {
     shadowTint: "#8FA6C4",
     opacity: 95,
     zIndex: 999,
-    reducedMotion: "calm",
     startSnow: 0,
 }
 
-function toSettings(p: SnowdriftProps): SnowSettings {
+/** The props the simulation reads. */
+type SettingsProps = Pick<SnowdriftProps, "intensity" | "flakeSize" | "fallSpeed" | "sway" | "wind" | "gustiness" | "accumulation" | "maxPile" | "melt" | "sparkle">
+
+function toSettings(p: SettingsProps): SnowSettings {
     return {
         intensity: clamp(p.intensity, 0, 100),
         flakeSize: clamp(p.flakeSize, 0.5, 2),
@@ -949,10 +950,54 @@ interface SnowdriftQAWindow extends Window {
 }
 
 /**
+ * The still drawing shown wherever Framer renders statically (editor canvas,
+ * thumbnails, exports, the server render). Plain SVG from the props: a fixed,
+ * seeded scatter of flakes and, with Accumulation on, a drift along the bottom.
+ * No effects, timers or DOM reads, so it renders identically every time.
+ */
+function StaticSnow(p: SnowdriftProps) {
+    const rand = mulberry32(7)
+    const count = Math.round(clamp(p.intensity, 0, 100) * 0.6)
+    const size = clamp(p.flakeSize, 0.5, 2)
+    const flakes = Array.from({ length: count }, () => ({
+        x: rand() * 100,
+        y: rand() * 82,
+        r: (0.8 + rand() * 1.8) * size,
+        a: 0.45 + rand() * 0.55,
+    }))
+    const pileH = p.accumulation ? Math.max(8, Math.min(160, p.maxPile) * Math.max(0.5, clamp(p.startSnow, 0, 100) / 100)) : 0
+    // A gentle, seeded drift outline in a 100×10 box stretched to the pile height
+    let d = "M0,10 L0,5"
+    for (let x = 0; x <= 100; x += 10) d += ` Q${x + 5},${(2 + rand() * 4).toFixed(2)} ${x + 10},${(3.5 + rand() * 2.5).toFixed(2)}`
+    d += " L110,10 Z"
+    const alpha = clamp(p.opacity, 0, 100) / 100
+    return (
+        <div
+            aria-hidden="true"
+            data-snowdrift-static=""
+            style={{ position: "relative", width: "100%", height: "100%", overflow: "hidden", pointerEvents: "none", opacity: alpha, ...p.style }}
+        >
+            <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, display: "block" }}>
+                {flakes.map((f, i) => (
+                    <circle key={i} cx={`${f.x.toFixed(2)}%`} cy={`${f.y.toFixed(2)}%`} r={f.r.toFixed(2)} fill={p.flakeColor} fillOpacity={f.a.toFixed(2)} />
+                ))}
+            </svg>
+            {pileH > 0 && (
+                <svg viewBox="0 0 100 10" preserveAspectRatio="none" width="100%" height={pileH} style={{ position: "absolute", left: 0, bottom: 0, display: "block" }}>
+                    <path d={d} fill={p.pileColor} stroke={withAlpha(p.shadowTint, 0.6)} strokeWidth={0.25} vectorEffect="non-scaling-stroke" />
+                </svg>
+            )}
+        </div>
+    )
+}
+
+/**
  * Realistic, accumulating snowfall. Purely decorative: the canvas is
  * aria-hidden, never takes pointer events, and carries no content. Visitors
- * who ask for reduced motion get a still, calm scene (no falling flakes, no
- * animation) unless the owner explicitly picks "Owner's full effect".
+ * who ask for reduced motion always get a still, calm scene: settled snow, no
+ * falling flakes, no animation loop. There is no setting that overrides this.
+ * In static renders (editor canvas, thumbnails, exports) it draws a still SVG
+ * and starts no loop, timer or page scan.
  *
  * @framerSupportedLayoutWidth any
  * @framerSupportedLayoutHeight any
@@ -961,11 +1006,14 @@ interface SnowdriftQAWindow extends Window {
  */
 export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
     const props = { ...DEFAULTS, ...incoming } as SnowdriftProps
+    // Static renders (editor canvas, thumbnails, exports, server render) get a
+    // still drawing: no animation loop, no timers, no ledge scanning.
+    const isStatic = useIsStaticRenderer()
     const isCanvas = RenderTarget.current() === RenderTarget.canvas
-    // In the Framer editor an overlay previews inside its own box.
-    const overlay = props.mode === "overlay" && !isCanvas
-    const prefersReduced = usePrefersReducedMotion()
-    const calm = prefersReduced && props.reducedMotion === "calm"
+    // Outside a live page an overlay previews inside its own box.
+    const overlay = props.mode === "overlay" && !isStatic && !isCanvas
+    // Visitors who ask for reduced motion always get the calm, still scene.
+    const calm = usePrefersReducedMotion()
 
     const hostRef = React.useRef<HTMLDivElement>(null)
     const canvasRef = React.useRef<HTMLCanvasElement>(null)
@@ -978,14 +1026,22 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
 
     const engine = React.useRef<SnowEngine | null>(null)
 
-    // Settings changes flow into the running sim
-    const settingsKey = JSON.stringify(toSettings(props))
+    // Settings changes flow into the running sim. Memoized on the exact props
+    // they read, so the effect runs only when one of them changes.
+    const { intensity, flakeSize, fallSpeed, sway, wind, gustiness, accumulation, maxPile, melt, sparkle } = props
+    const settings = React.useMemo(
+        () => toSettings({ intensity, flakeSize, fallSpeed, sway, wind, gustiness, accumulation, maxPile, melt, sparkle }),
+        [intensity, flakeSize, fallSpeed, sway, wind, gustiness, accumulation, maxPile, melt, sparkle]
+    )
+    const settingsRef = React.useRef(settings)
+    settingsRef.current = settings
     React.useEffect(() => {
-        engine.current?.sim.applySettings(toSettings(live.current.props))
+        engine.current?.sim.applySettings(settings)
         engine.current?.requestRender()
-    }, [settingsKey])
+    }, [settings])
 
     React.useEffect(() => {
+        if (isStatic) return
         const canvas = canvasRef.current
         const host = hostRef.current
         if (!canvas || !host) return
@@ -994,7 +1050,7 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
 
         const qaWindow = window as SnowdriftQAWindow
         const qa = qaWindow.__SNOWDRIFT_QA__
-        const sim = new SnowSim(1, 1, toSettings(live.current.props), qa?.seed ?? Date.now())
+        const sim = new SnowSim(1, 1, settingsRef.current, qa?.seed ?? Date.now())
         const eng: SnowEngine = {
             sim,
             sprites: makeSprites(live.current.props.flakeColor),
@@ -1037,7 +1093,7 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
         // ── Ledges ─────────────────────────────────────────────────────────
         const scanLedges = () => {
             const p = live.current.props
-            const root = p.accumulation && p.accumulateOn.trim() ? ledgeRoot(p.ledgeScope, host, live.current.overlay) : null
+            const root = p.accumulation && p.accumulateOn.trim() ? ledgeRoot(p.ledgeScope, host) : null
             const els = root ? safeQuery(p.accumulateOn, root) : []
             const a = area()
             const sources: LedgeSource[] = []
@@ -1249,7 +1305,7 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
         eng.sync = sync
         return unsub
         // Mode (and, for Overlay, the portal mounting) changes the geometry model: rebuild the engine.
-    }, [overlay, overlay && mounted])
+    }, [isStatic, overlay, overlay && mounted])
 
     // Calm/full toggles and selector edits apply without a rebuild
     React.useEffect(() => {
@@ -1277,6 +1333,8 @@ export default function Snowdrift(incoming: Partial<SnowdriftProps>) {
               pointerEvents: "none",
               display: "block",
           }
+
+    if (isStatic) return <StaticSnow {...props} />
 
     const canvasEl = (
         <canvas ref={canvasRef} aria-hidden="true" data-snowdrift="" style={canvasStyle} />
@@ -1331,7 +1389,7 @@ addPropertyControls(Snowdrift, {
         title: "Accumulate on",
         placeholder: '[data-framer-name="Nav"]',
         defaultValue: DEFAULTS.accumulateOn,
-        description: "Optional CSS selector. Snow caps the tops of matching elements. Read-only: they're measured, never changed.",
+        description: "Optional CSS selector. Snow caps the tops of matching elements in the area set by Search inside. Read-only: they're measured, never changed.",
         hidden: (p: SnowdriftProps) => !p.accumulation,
     },
     ledgeScope: {
@@ -1339,7 +1397,7 @@ addPropertyControls(Snowdrift, {
         title: "Search inside",
         placeholder: '[data-framer-name="Hero"]',
         defaultValue: DEFAULTS.ledgeScope,
-        description: "Container to look in. Empty: Section looks in the frame it sits in; Overlay looks across the page.",
+        description: "Where to look, starting from Snowdrift itself. Empty: the frame Snowdrift sits in. A selector: the nearest parent frame that matches (e.g. the page frame), or a matching frame inside Snowdrift's own frame. Never the whole document.",
         hidden: (p: SnowdriftProps) => !p.accumulation || !p.accumulateOn,
     },
     maxPile: { type: ControlType.Number, title: "Max pile height", min: 4, max: 160, step: 1, unit: "px", defaultValue: DEFAULTS.maxPile, hidden: (p: SnowdriftProps) => !p.accumulation },
@@ -1376,13 +1434,5 @@ addPropertyControls(Snowdrift, {
         defaultValue: DEFAULTS.startSnow,
         description: "Snow already on the ground when the page opens, as a share of Max pile height.",
         hidden: (p: SnowdriftProps) => !p.accumulation,
-    },
-    reducedMotion: {
-        type: ControlType.Enum,
-        title: "Reduced motion",
-        options: ["calm", "full"],
-        optionTitles: ["Calm scene", "Owner's full effect"],
-        defaultValue: DEFAULTS.reducedMotion,
-        description: "For visitors who ask for less motion. Calm scene (recommended): still snow, no falling flakes. Full effect ignores their setting.",
     },
 })

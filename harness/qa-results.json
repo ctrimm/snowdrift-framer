@@ -1,7 +1,7 @@
 {
   "product": "Snowdrift",
   "component": "component/Snowdrift.tsx",
-  "ranAt": "2026-12-13T12:56:09.568Z",
+  "ranAt": "2026-12-13T15:35:46.530Z",
   "environment": {
     "runner": "harness/qa.mjs",
     "browser": "Chromium (Playwright, headless)",
@@ -142,7 +142,7 @@
     },
     {
       "gate": 6,
-      "name": "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; Search inside scopes targets; matched elements are never modified",
+      "name": "Ledges: matching elements accumulate on their top edges; non-matching/invalid selectors fall back to ground-only, no errors; the search is scoped to Snowdrift's own frame, never the document; matched elements are never modified",
       "pass": true,
       "evidence": {
         "scoping": {
@@ -150,20 +150,27 @@
             "ledges": 3,
             "allInScope": true,
             "untouched": true,
+            "docQueries": 0,
             "errors": []
           },
           "missingContainer": {
             "ledges": 0,
             "allInScope": true,
             "untouched": true,
+            "docQueries": 0,
             "errors": []
           },
-          "wholePage": {
+          "ownFrameDefault": {
             "ledges": 9,
             "allInScope": false,
             "untouched": true,
+            "docQueries": 0,
             "errors": []
-          }
+          },
+          "sectionScopeOutsideItsFrame": {
+            "ledges": 0
+          },
+          "note": "docQueries counts Document.querySelector(All) calls during a scan; must be 0"
         },
         "matching": {
           "ledges": 9,
@@ -211,7 +218,7 @@
     },
     {
       "gate": 8,
-      "name": "Reduced motion (Calm scene): no falling flakes, a static pile renders",
+      "name": "Reduced motion is always respected: no falling flakes, a static pile renders (even with a leftover 'full' value)",
       "pass": true,
       "evidence": {
         "loopRunning": false,
@@ -228,8 +235,8 @@
       "name": "Hidden tab: simulation time does not advance while hidden; no pile jump on return",
       "pass": true,
       "evidence": {
-        "simTimeWhenHidden": 2.35,
-        "simTimeAfter3sHidden": 2.35,
+        "simTimeWhenHidden": 2.366,
+        "simTimeAfter3sHidden": 2.366,
         "groundMeanUnchanged": true,
         "animationFramesWhileHidden": 0,
         "resumed": true,
@@ -260,11 +267,11 @@
       "pass": true,
       "evidence": {
         "viewport": "1920x1080, DPR 1, headless Chromium (software raster)",
-        "frames": 360,
+        "frames": 359,
         "frameIntervalP50ms": 16.7,
-        "frameIntervalP95ms": 16.8,
-        "componentWorkP50ms": 1.1,
-        "componentWorkP95ms": 1.5,
+        "frameIntervalP95ms": 16.7,
+        "componentWorkP50ms": 2,
+        "componentWorkP95ms": 2.6,
         "flakes": 990,
         "ledges": 10
       }
@@ -274,7 +281,7 @@
       "name": "Every control changes what it names",
       "pass": true,
       "evidence": {
-        "controls": 20,
+        "controls": 19,
         "table": [
           {
             "control": "mode",
@@ -370,13 +377,46 @@
             "control": "zIndex",
             "measured": "overlay canvas z-index",
             "pass": true
-          },
-          {
-            "control": "reducedMotion",
-            "measured": "under prefers-reduced-motion: Calm = static seeded pile, Full = running snowfall",
-            "pass": true
           }
         ]
+      }
+    },
+    {
+      "gate": 13,
+      "name": "Static renders (editor canvas, export, thumbnail): a still SVG fallback, with no animation frames, intervals or DOM queries from Snowdrift",
+      "pass": true,
+      "evidence": {
+        "runs": {
+          "CANVAS-overlay": {
+            "raf": 0,
+            "interval": 0,
+            "query": 0,
+            "liveCanvases": 0,
+            "staticFallbacks": 1,
+            "engines": 0,
+            "errors": []
+          },
+          "EXPORT-section": {
+            "raf": 0,
+            "interval": 0,
+            "query": 0,
+            "liveCanvases": 0,
+            "staticFallbacks": 1,
+            "engines": 0,
+            "errors": []
+          },
+          "THUMBNAIL-overlay": {
+            "raf": 0,
+            "interval": 0,
+            "query": 0,
+            "liveCanvases": 0,
+            "staticFallbacks": 1,
+            "engines": 0,
+            "errors": []
+          }
+        },
+        "note": "Counts cover the whole page after load; the fixture page itself requests none.",
+        "screenshot": "screenshots/gate13-static-export.png"
       }
     }
   ],
